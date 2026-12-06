@@ -1,0 +1,279 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Samurai · TRELLIS texture fidelity</title><style>
+body{font:16px/1.5 system-ui,sans-serif;color:#20252a;background:#fafafa;max-width:1600px;margin:28px auto;padding:0 20px}
+p{margin:8px 0 18px}table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{border:1px solid #d8dce0;padding:12px;text-align:center;vertical-align:top}th{background:#eef0f2}
+th:first-child{width:140px}.mesh{display:block;width:100%;background:#ddd}a{color:#1766a3}select{font:inherit;max-width:100%;padding:6px}
+.toolbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}#copy-fallback{width:100%;height:64px;margin-bottom:18px}
+.metrics{text-align:left;margin:12px 0;line-height:1.65}.metrics>div{overflow-wrap:anywhere}.metrics>div:first-child{margin-bottom:12px}
+@media(max-width:800px){body{padding:8px}td,th{padding:4px}th:first-child{width:90px}}
+
+body{background:#fff}
+[hidden]{display:none!important}.mesh{background:#e9e9e9}.preview-link{display:block;cursor:zoom-in}
+.toolbar{flex-wrap:nowrap;white-space:nowrap;height:44px;min-height:44px;overflow-x:auto;overflow-y:hidden;box-sizing:border-box;scrollbar-width:none}.toolbar>*{flex-shrink:0}.toolbar::-webkit-scrollbar{display:none}
+.inspection-toggle{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.inspection-toggle input{margin:0;accent-color:#1766a3}
+#turntable-play{font:inherit;padding:3px 10px;cursor:pointer;min-width:68px}
+#inspection-closeup{width:min(calc(100vw - 32px),calc(270vh - 32px));max-height:90vh;box-sizing:border-box;border:1px solid #d8dce0;background:#fff;padding:16px;outline:none}
+#inspection-closeup::backdrop{background:rgb(0 0 0 / .45)}
+.closeup-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.closeup-grid canvas{display:block;width:100%;height:auto;cursor:grab;touch-action:none;background:#fff}.closeup-grid canvas:active{cursor:grabbing}
+@media(max-width:800px){#inspection-closeup{width:calc(100vw - 8px)}.closeup-grid{gap:4px}}
+</style><nav class="toolbar"><select id="view" aria-label="View"><option value="turntable" selected>turntable</option><option value="front">front</option><option value="back">back</option><option value="three_quarter">diagonal</option></select><button type="button" id="turntable-play">pause</button><label class="inspection-toggle"><input type="checkbox" id="show-edges"> show edges</label><label class="inspection-toggle"><input type="checkbox" id="show-error"> show error heat map</label><label class="inspection-toggle"><input type="checkbox" id="show-seams"> show seams</label><a id="copy-npz" href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-artist_original.npz" title="Download the Polyscope recording">.npz</a> <small>(<a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-artist_original.npz" data-command="./run.sh src/render/thlog.py replay &quot;$HOME/Downloads/samurai-artist_original.npz&quot;" title="Copy the replay command. Run it from experiment1_trellis after saving the recording in Downloads.">replay</a>)</small><a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/generated/actual_conditioning_input.png">input render (artist textured mesh)</a><a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/prepared/source_material_0.png">artist texture atlas 1 (4096x4096)</a><a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/prepared/source_material_1.png">artist texture atlas 2 (2048x2048)</a></nav>
+<dialog id="inspection-closeup" aria-label="Synchronized close-ups" tabindex="-1">
+  <div class="closeup-grid"><canvas width="1000" height="1000"></canvas><canvas width="1000" height="1000"></canvas><canvas width="1000" height="1000"></canvas></div>
+</dialog><textarea id="copy-fallback" aria-label="NPZ replay command" readonly hidden></textarea>
+<table><thead><tr><th>Texture map size</th><th>Trellis generated ground truth</th><th>Ground truth baked to artist's atlas</th><th>Ground truth baked to xatlas's atlas</th></tr></thead><tbody>
+<tr><th>256 × 256</th><td><a class="preview-link" href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/reference_front_color.png"><img class="mesh" data-key="reference" src="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/reference_front_color.png" alt="reference"></a></td><td><a class="preview-link" href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/artist_256_front_color.png"><img class="mesh" data-key="artist_256" src="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/artist_256_front_color.png" alt="artist_256"></a><div class="metrics"><div title="Mean squared linear-RGB difference at 575,703 shared surface points. The same 27 points in original artist UV overlaps are excluded from both methods at every resolution. Heatmaps include them.">baked texture color error (MSE): <b>0.00077412</b></div><div title="Ideal 1; lower is better.">area distortion: <b>2.9206</b></div><div title="Ideal 0; lower is better.">angular distortion: <b>0.11186</b></div><div title="Total unique internal 3D seam length / sqrt(surface area / pi), following OptCuts. Existing open boundaries excluded.">Seam length (normalized): <b>29.2475</b></div><div title="Number of connected UV islands; not the number of seam polylines.">UV chart count: <b>142</b></div><div title="Length-weighted AO exposure: 0% fully hidden, 100% fully exposed. Lower exposure is preferred.">seam visibility (AO): <b>39.92%</b></div><div title="Occupied UV union area, weighted by each map’s pixel budget. Each original image is a separate domain. Padding and gaps excluded.">Atlas packing efficiency: <b>68.83%</b></div></div><a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-artist_256.npz" title="Download the Polyscope recording">.npz</a> <small>(<a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-artist_256.npz" data-command="./run.sh src/render/thlog.py replay &quot;$HOME/Downloads/samurai-artist_256.npz&quot;" title="Copy the replay command. Run it from experiment1_trellis after saving the recording in Downloads.">replay</a>)</small> &nbsp;·&nbsp; <a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/generated/comparison/artist_256/atlas_0.png">Texture atlas 1 (256x256)</a> &nbsp;·&nbsp; <a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/generated/comparison/artist_256/atlas_1.png">Texture atlas 2 (128x128)</a></td><td><a class="preview-link" href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/xatlas_256_front_color.png"><img class="mesh" data-key="xatlas_256" src="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/xatlas_256_front_color.png" alt="xatlas_256"></a><div class="metrics"><div title="Mean squared linear-RGB difference at 575,703 shared surface points. The same 27 points in original artist UV overlaps are excluded from both methods at every resolution. Heatmaps include them.">baked texture color error (MSE): <b>0.00091028</b></div><div title="Ideal 1; lower is better.">area distortion: <b>1.1421</b></div><div title="Ideal 0; lower is better.">angular distortion: <b>0.016881</b></div><div title="Total unique internal 3D seam length / sqrt(surface area / pi), following OptCuts. Existing open boundaries excluded.">Seam length (normalized): <b>130.7352</b></div><div title="Number of connected UV islands; not the number of seam polylines.">UV chart count: <b>1,769</b></div><div title="Length-weighted AO exposure: 0% fully hidden, 100% fully exposed. Lower exposure is preferred.">seam visibility (AO): <b>53.84%</b></div><div title="Occupied UV union area, weighted by each map’s pixel budget. Each original image is a separate domain. Padding and gaps excluded.">Atlas packing efficiency: <b>22.38%</b></div></div><a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-xatlas_256.npz" title="Download the Polyscope recording">.npz</a> <small>(<a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-xatlas_256.npz" data-command="./run.sh src/render/thlog.py replay &quot;$HOME/Downloads/samurai-xatlas_256.npz&quot;" title="Copy the replay command. Run it from experiment1_trellis after saving the recording in Downloads.">replay</a>)</small> &nbsp;·&nbsp; <a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/generated/comparison/xatlas_256/atlas.png">Texture atlas (286x286)</a></td></tr>
+<tr><th>512 × 512</th><td><a class="preview-link" href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/reference_front_color.png"><img class="mesh" data-key="reference" src="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/reference_front_color.png" alt="reference"></a></td><td><a class="preview-link" href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/artist_512_front_color.png"><img class="mesh" data-key="artist_512" src="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/artist_512_front_color.png" alt="artist_512"></a><div class="metrics"><div title="Mean squared linear-RGB difference at 575,703 shared surface points. The same 27 points in original artist UV overlaps are excluded from both methods at every resolution. Heatmaps include them.">baked texture color error (MSE): <b>0.00054244</b></div><div title="Ideal 1; lower is better.">area distortion: <b>2.9206</b></div><div title="Ideal 0; lower is better.">angular distortion: <b>0.11186</b></div><div title="Total unique internal 3D seam length / sqrt(surface area / pi), following OptCuts. Existing open boundaries excluded.">Seam length (normalized): <b>29.2475</b></div><div title="Number of connected UV islands; not the number of seam polylines.">UV chart count: <b>142</b></div><div title="Length-weighted AO exposure: 0% fully hidden, 100% fully exposed. Lower exposure is preferred.">seam visibility (AO): <b>39.92%</b></div><div title="Occupied UV union area, weighted by each map’s pixel budget. Each original image is a separate domain. Padding and gaps excluded.">Atlas packing efficiency: <b>68.83%</b></div></div><a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-artist_512.npz" title="Download the Polyscope recording">.npz</a> <small>(<a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-artist_512.npz" data-command="./run.sh src/render/thlog.py replay &quot;$HOME/Downloads/samurai-artist_512.npz&quot;" title="Copy the replay command. Run it from experiment1_trellis after saving the recording in Downloads.">replay</a>)</small> &nbsp;·&nbsp; <a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/generated/comparison/artist_512/atlas_0.png">Texture atlas 1 (512x512)</a> &nbsp;·&nbsp; <a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/generated/comparison/artist_512/atlas_1.png">Texture atlas 2 (256x256)</a></td><td><a class="preview-link" href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/xatlas_512_front_color.png"><img class="mesh" data-key="xatlas_512" src="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/xatlas_512_front_color.png" alt="xatlas_512"></a><div class="metrics"><div title="Mean squared linear-RGB difference at 575,703 shared surface points. The same 27 points in original artist UV overlaps are excluded from both methods at every resolution. Heatmaps include them.">baked texture color error (MSE): <b>0.00063256</b></div><div title="Ideal 1; lower is better.">area distortion: <b>1.1421</b></div><div title="Ideal 0; lower is better.">angular distortion: <b>0.016881</b></div><div title="Total unique internal 3D seam length / sqrt(surface area / pi), following OptCuts. Existing open boundaries excluded.">Seam length (normalized): <b>130.7352</b></div><div title="Number of connected UV islands; not the number of seam polylines.">UV chart count: <b>1,769</b></div><div title="Length-weighted AO exposure: 0% fully hidden, 100% fully exposed. Lower exposure is preferred.">seam visibility (AO): <b>53.84%</b></div><div title="Occupied UV union area, weighted by each map’s pixel budget. Each original image is a separate domain. Padding and gaps excluded.">Atlas packing efficiency: <b>22.38%</b></div></div><a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-xatlas_512.npz" title="Download the Polyscope recording">.npz</a> <small>(<a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-xatlas_512.npz" data-command="./run.sh src/render/thlog.py replay &quot;$HOME/Downloads/samurai-xatlas_512.npz&quot;" title="Copy the replay command. Run it from experiment1_trellis after saving the recording in Downloads.">replay</a>)</small> &nbsp;·&nbsp; <a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/generated/comparison/xatlas_512/atlas.png">Texture atlas (572x572)</a></td></tr>
+<tr><th>1024 × 1024</th><td><a class="preview-link" href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/reference_front_color.png"><img class="mesh" data-key="reference" src="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/reference_front_color.png" alt="reference"></a></td><td><a class="preview-link" href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/artist_1024_front_color.png"><img class="mesh" data-key="artist_1024" src="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/artist_1024_front_color.png" alt="artist_1024"></a><div class="metrics"><div title="Mean squared linear-RGB difference at 575,703 shared surface points. The same 27 points in original artist UV overlaps are excluded from both methods at every resolution. Heatmaps include them.">baked texture color error (MSE): <b>0.00027152</b></div><div title="Ideal 1; lower is better.">area distortion: <b>2.9206</b></div><div title="Ideal 0; lower is better.">angular distortion: <b>0.11186</b></div><div title="Total unique internal 3D seam length / sqrt(surface area / pi), following OptCuts. Existing open boundaries excluded.">Seam length (normalized): <b>29.2475</b></div><div title="Number of connected UV islands; not the number of seam polylines.">UV chart count: <b>142</b></div><div title="Length-weighted AO exposure: 0% fully hidden, 100% fully exposed. Lower exposure is preferred.">seam visibility (AO): <b>39.92%</b></div><div title="Occupied UV union area, weighted by each map’s pixel budget. Each original image is a separate domain. Padding and gaps excluded.">Atlas packing efficiency: <b>68.83%</b></div></div><a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-artist_1024.npz" title="Download the Polyscope recording">.npz</a> <small>(<a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-artist_1024.npz" data-command="./run.sh src/render/thlog.py replay &quot;$HOME/Downloads/samurai-artist_1024.npz&quot;" title="Copy the replay command. Run it from experiment1_trellis after saving the recording in Downloads.">replay</a>)</small> &nbsp;·&nbsp; <a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/generated/comparison/artist_1024/atlas_0.png">Texture atlas 1 (1024x1024)</a> &nbsp;·&nbsp; <a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/generated/comparison/artist_1024/atlas_1.png">Texture atlas 2 (512x512)</a></td><td><a class="preview-link" href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/xatlas_1024_front_color.png"><img class="mesh" data-key="xatlas_1024" src="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/xatlas_1024_front_color.png" alt="xatlas_1024"></a><div class="metrics"><div title="Mean squared linear-RGB difference at 575,703 shared surface points. The same 27 points in original artist UV overlaps are excluded from both methods at every resolution. Heatmaps include them.">baked texture color error (MSE): <b>0.00030918</b></div><div title="Ideal 1; lower is better.">area distortion: <b>1.1421</b></div><div title="Ideal 0; lower is better.">angular distortion: <b>0.016881</b></div><div title="Total unique internal 3D seam length / sqrt(surface area / pi), following OptCuts. Existing open boundaries excluded.">Seam length (normalized): <b>130.7352</b></div><div title="Number of connected UV islands; not the number of seam polylines.">UV chart count: <b>1,769</b></div><div title="Length-weighted AO exposure: 0% fully hidden, 100% fully exposed. Lower exposure is preferred.">seam visibility (AO): <b>53.84%</b></div><div title="Occupied UV union area, weighted by each map’s pixel budget. Each original image is a separate domain. Padding and gaps excluded.">Atlas packing efficiency: <b>22.38%</b></div></div><a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-xatlas_1024.npz" title="Download the Polyscope recording">.npz</a> <small>(<a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-xatlas_1024.npz" data-command="./run.sh src/render/thlog.py replay &quot;$HOME/Downloads/samurai-xatlas_1024.npz&quot;" title="Copy the replay command. Run it from experiment1_trellis after saving the recording in Downloads.">replay</a>)</small> &nbsp;·&nbsp; <a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/generated/comparison/xatlas_1024/atlas.png">Texture atlas (1145x1145)</a></td></tr>
+<tr><th>2048 × 2048</th><td><a class="preview-link" href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/reference_front_color.png"><img class="mesh" data-key="reference" src="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/reference_front_color.png" alt="reference"></a></td><td><a class="preview-link" href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/artist_2048_front_color.png"><img class="mesh" data-key="artist_2048" src="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/artist_2048_front_color.png" alt="artist_2048"></a><div class="metrics"><div title="Mean squared linear-RGB difference at 575,703 shared surface points. The same 27 points in original artist UV overlaps are excluded from both methods at every resolution. Heatmaps include them.">baked texture color error (MSE): <b>0.00005643</b></div><div title="Ideal 1; lower is better.">area distortion: <b>2.9206</b></div><div title="Ideal 0; lower is better.">angular distortion: <b>0.11186</b></div><div title="Total unique internal 3D seam length / sqrt(surface area / pi), following OptCuts. Existing open boundaries excluded.">Seam length (normalized): <b>29.2475</b></div><div title="Number of connected UV islands; not the number of seam polylines.">UV chart count: <b>142</b></div><div title="Length-weighted AO exposure: 0% fully hidden, 100% fully exposed. Lower exposure is preferred.">seam visibility (AO): <b>39.92%</b></div><div title="Occupied UV union area, weighted by each map’s pixel budget. Each original image is a separate domain. Padding and gaps excluded.">Atlas packing efficiency: <b>68.83%</b></div></div><a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-artist_2048.npz" title="Download the Polyscope recording">.npz</a> <small>(<a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-artist_2048.npz" data-command="./run.sh src/render/thlog.py replay &quot;$HOME/Downloads/samurai-artist_2048.npz&quot;" title="Copy the replay command. Run it from experiment1_trellis after saving the recording in Downloads.">replay</a>)</small> &nbsp;·&nbsp; <a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/generated/comparison/artist_2048/atlas_0.png">Texture atlas 1 (2048x2048)</a> &nbsp;·&nbsp; <a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/generated/comparison/artist_2048/atlas_1.png">Texture atlas 2 (1024x1024)</a></td><td><a class="preview-link" href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/xatlas_2048_front_color.png"><img class="mesh" data-key="xatlas_2048" src="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/xatlas_2048_front_color.png" alt="xatlas_2048"></a><div class="metrics"><div title="Mean squared linear-RGB difference at 575,703 shared surface points. The same 27 points in original artist UV overlaps are excluded from both methods at every resolution. Heatmaps include them.">baked texture color error (MSE): <b>0.00006386</b></div><div title="Ideal 1; lower is better.">area distortion: <b>1.1421</b></div><div title="Ideal 0; lower is better.">angular distortion: <b>0.016881</b></div><div title="Total unique internal 3D seam length / sqrt(surface area / pi), following OptCuts. Existing open boundaries excluded.">Seam length (normalized): <b>130.7352</b></div><div title="Number of connected UV islands; not the number of seam polylines.">UV chart count: <b>1,769</b></div><div title="Length-weighted AO exposure: 0% fully hidden, 100% fully exposed. Lower exposure is preferred.">seam visibility (AO): <b>53.84%</b></div><div title="Occupied UV union area, weighted by each map’s pixel budget. Each original image is a separate domain. Padding and gaps excluded.">Atlas packing efficiency: <b>22.38%</b></div></div><a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-xatlas_2048.npz" title="Download the Polyscope recording">.npz</a> <small>(<a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-xatlas_2048.npz" data-command="./run.sh src/render/thlog.py replay &quot;$HOME/Downloads/samurai-xatlas_2048.npz&quot;" title="Copy the replay command. Run it from experiment1_trellis after saving the recording in Downloads.">replay</a>)</small> &nbsp;·&nbsp; <a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/generated/comparison/xatlas_2048/atlas.png">Texture atlas (2290x2290)</a></td></tr>
+<tr><th>4096 × 4096</th><td><a class="preview-link" href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/reference_front_color.png"><img class="mesh" data-key="reference" src="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/reference_front_color.png" alt="reference"></a></td><td><a class="preview-link" href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/artist_4096_front_color.png"><img class="mesh" data-key="artist_4096" src="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/artist_4096_front_color.png" alt="artist_4096"></a><div class="metrics"><div title="Mean squared linear-RGB difference at 575,703 shared surface points. The same 27 points in original artist UV overlaps are excluded from both methods at every resolution. Heatmaps include them.">baked texture color error (MSE): <b>0.00000793</b></div><div title="Ideal 1; lower is better.">area distortion: <b>2.9206</b></div><div title="Ideal 0; lower is better.">angular distortion: <b>0.11186</b></div><div title="Total unique internal 3D seam length / sqrt(surface area / pi), following OptCuts. Existing open boundaries excluded.">Seam length (normalized): <b>29.2475</b></div><div title="Number of connected UV islands; not the number of seam polylines.">UV chart count: <b>142</b></div><div title="Length-weighted AO exposure: 0% fully hidden, 100% fully exposed. Lower exposure is preferred.">seam visibility (AO): <b>39.92%</b></div><div title="Occupied UV union area, weighted by each map’s pixel budget. Each original image is a separate domain. Padding and gaps excluded.">Atlas packing efficiency: <b>68.83%</b></div></div><a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-artist_4096.npz" title="Download the Polyscope recording">.npz</a> <small>(<a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-artist_4096.npz" data-command="./run.sh src/render/thlog.py replay &quot;$HOME/Downloads/samurai-artist_4096.npz&quot;" title="Copy the replay command. Run it from experiment1_trellis after saving the recording in Downloads.">replay</a>)</small> &nbsp;·&nbsp; <a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/generated/comparison/artist_4096/atlas_0.png">Texture atlas 1 (4096x4096)</a> &nbsp;·&nbsp; <a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/generated/comparison/artist_4096/atlas_1.png">Texture atlas 2 (2048x2048)</a></td><td><a class="preview-link" href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/xatlas_4096_front_color.png"><img class="mesh" data-key="xatlas_4096" src="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/xatlas_4096_front_color.png" alt="xatlas_4096"></a><div class="metrics"><div title="Mean squared linear-RGB difference at 575,703 shared surface points. The same 27 points in original artist UV overlaps are excluded from both methods at every resolution. Heatmaps include them.">baked texture color error (MSE): <b>0.00000880</b></div><div title="Ideal 1; lower is better.">area distortion: <b>1.1421</b></div><div title="Ideal 0; lower is better.">angular distortion: <b>0.016881</b></div><div title="Total unique internal 3D seam length / sqrt(surface area / pi), following OptCuts. Existing open boundaries excluded.">Seam length (normalized): <b>130.7352</b></div><div title="Number of connected UV islands; not the number of seam polylines.">UV chart count: <b>1,769</b></div><div title="Length-weighted AO exposure: 0% fully hidden, 100% fully exposed. Lower exposure is preferred.">seam visibility (AO): <b>53.84%</b></div><div title="Occupied UV union area, weighted by each map’s pixel budget. Each original image is a separate domain. Padding and gaps excluded.">Atlas packing efficiency: <b>22.38%</b></div></div><a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-xatlas_4096.npz" title="Download the Polyscope recording">.npz</a> <small>(<a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/recordings/samurai-xatlas_4096.npz" data-command="./run.sh src/render/thlog.py replay &quot;$HOME/Downloads/samurai-xatlas_4096.npz&quot;" title="Copy the replay command. Run it from experiment1_trellis after saving the recording in Downloads.">replay</a>)</small> &nbsp;·&nbsp; <a href="https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/generated/comparison/xatlas_4096/atlas.png">Texture atlas (4579x4579)</a></td></tr>
+</tbody></table>
+<script>
+
+document.querySelectorAll('a[data-command]').forEach(link=>link.addEventListener('click',async e=>{
+  e.preventDefault();const command=link.dataset.command;let copied=false;
+  try{if(navigator.clipboard){await navigator.clipboard.writeText(command);copied=true;}}catch(error){}
+  if(!copied){const field=document.createElement('textarea');field.value=command;field.style.cssText='position:fixed;left:-9999px';document.body.appendChild(field);field.select();try{copied=document.execCommand('copy');}catch(error){}field.remove();}
+  if(copied){document.getElementById('copy-fallback').hidden=true;link.textContent='Copied';setTimeout(()=>{link.textContent='replay';},1800);}
+  else{const field=document.getElementById('copy-fallback');field.hidden=false;field.value=command;field.focus();field.select();}
+}));
+</script><script>
+window.inspectionConfig={"resolutions":[256,512,1024,2048,4096],"turntable":{"frames":240,"fps":24,"seconds":10.0,"tile_size":1800,"format":"row_triptychs","packed_size":[5400,1800],"fixed_camera_scale":237.4068747650116,"elevation_degrees":{"center":10.0,"amplitude":25.0,"minimum":-15.0,"maximum":35.0,"sinusoidal_cycles_per_orbit":1},"orbit_axis":"y","elapsed_seconds":520.7227536250139,"last_rebuilt_modes":["color","edges","error","error_edges"],"row_workers":2,"synchronization":"One decoded triptych frame for each three-column comparison; rows play independently with no cross-row seeking","files":{"color":{"256":"turntable_1800/turntable_color_256.mp4","512":"turntable_1800/turntable_color_512.mp4","1024":"turntable_1800/turntable_color_1024.mp4","2048":"turntable_1800/turntable_color_2048.mp4","4096":"turntable_1800/turntable_color_4096.mp4"},"edges":{"256":"turntable_1800/turntable_edges_256.mp4","512":"turntable_1800/turntable_edges_512.mp4","1024":"turntable_1800/turntable_edges_1024.mp4","2048":"turntable_1800/turntable_edges_2048.mp4","4096":"turntable_1800/turntable_edges_4096.mp4"},"error":{"256":"turntable_1800/turntable_error_256.mp4","512":"turntable_1800/turntable_error_512.mp4","1024":"turntable_1800/turntable_error_1024.mp4","2048":"turntable_1800/turntable_error_2048.mp4","4096":"turntable_1800/turntable_error_4096.mp4"},"error_edges":{"256":"turntable_1800/turntable_error_edges_256.mp4","512":"turntable_1800/turntable_error_edges_512.mp4","1024":"turntable_1800/turntable_error_edges_1024.mp4","2048":"turntable_1800/turntable_error_edges_2048.mp4","4096":"turntable_1800/turntable_error_edges_4096.mp4"},"seams":{"256":"turntable_1800/turntable_seams.mp4","512":"turntable_1800/turntable_seams.mp4","1024":"turntable_1800/turntable_seams.mp4","2048":"turntable_1800/turntable_seams.mp4","4096":"turntable_1800/turntable_seams.mp4"}}},"folder":"https://raw.githubusercontent.com/ydsong2/seam-texture/37bf3df94d2188714ff4c5537cc06a142f50061f/media/experiment1/samurai/previews/inspection/","stillSize":2048,"seams":{"mesh_color":"#ffffff","seam_color":"#ff0000","reference_column":"Original colored voxel field, same rendering as the color view; no UV seams","artist_source":"Exact original source_uv and original face_material domains; no repacking","artist_original_uv_proof":{"artist_uv_equals_source_uv_bit_for_bit":true,"source_uv_sha256":"b953e094cdeec00cce7aa2c6c333dc822008e0df7b07967797bad76bfa9cf098","artist_uv_sha256":"b953e094cdeec00cce7aa2c6c333dc822008e0df7b07967797bad76bfa9cf098","source_geometry_sha256":"5f36792364cb648e23612cd1623f327c104f846a71dca7b5a071062f92ed2b78","material_ids":[0,1],"face_material_sha256":"8545eb578c00f0931a9e73587f77d8c32925343b3cf92a14da50847e50f2f798","original_maps":[{"id":0,"image":"source_material_0.png","image_size":[4096,4096]},{"id":1,"image":"source_material_1.png","image_size":[2048,2048]}],"uv_min":[0.0,0.0011109709739685059],"uv_max":[1.0,0.9982010126113892]},"xatlas_source":"Current prepared xatlas_uv","seam_edge_counts":{"artist":2594,"xatlas":11020},"seam_definition":"Internal mesh edges with differing UV endpoints or original image domains; original open boundaries excluded, matching seam metrics","visibility":"Only the frontmost surface contributes; hidden seams do not show through","triangle_edges_and_heatmap":"Temporarily disabled while show seams is checked","resolution_rows":"Same seams at all baking resolutions; one identical clip reused in each row","edge_width_polyscope":1.2,"video":{"width":5400,"height":1800,"avg_frame_rate":"24/1","duration":"10.000000","nb_frames":"240"},"input_hashes":{"prepared/mesh_and_layouts.npz":"cacb31a93ad49f52d06b6e5493d075cc725948793db4719f3b78f3a9987ce486","prepared/source_geometry.npz":"5f36792364cb648e23612cd1623f327c104f846a71dca7b5a071062f92ed2b78","layout_metrics.npz":"2e9e96112ee39c7f49a25fe9fd735ca20f702f3f66e1bdb182c3bceeba0b7a49","generated/decoded_voxel_field.npz":"87cdd5b143049f87d73337b82ed1464cd61306c7a1c465a68e314a9506a038f6"},"implementation_hashes":{"scripts/build_seam_previews.py":"94e8068de8d9ae79275d8752a08942ec0bade1a73bb7b78a1f06739b914ffd27","src/texture_fidelity/seam_preview.py":"5a1beaa5ce609a2e7081bf81cf1aa7bdd40d80a4462b4e4a44172d557f32322e","scripts/inspection_report.py":"4c526d80afccf1ad058388ca97dfdc7dff2f2484e1e611e95d8a6eec6eafccd5","scripts/inspection_report.js":"0b0928c3b2f2da466aff797db0380bde6dd7c02c65e1e896e8e120cd73738b08"},"elapsed_render_seconds":209.08084391593002}};
+(() => {
+  'use strict';
+  const config = window.inspectionConfig;
+  const view = document.getElementById('view');
+  const edges = document.getElementById('show-edges');
+  const error = document.getElementById('show-error');
+  const seams = document.getElementById('show-seams');
+  const playButton = document.getElementById('turntable-play');
+  const dialog = document.getElementById('inspection-closeup');
+  const closeupCanvases = [...dialog.querySelectorAll('canvas')];
+  let generation = 0;
+  let painted = [];
+  let playing = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let closeup = null;
+  let openingCloseup = false;
+  view.value = config.turntable ? 'turntable' : 'front';
+  edges.checked = false;
+  error.checked = false;
+  if (seams) seams.checked = false;
+
+  const mode = () => seams?.checked ? 'seams' : error.checked ? (edges.checked ? 'error_edges' : 'error') : (edges.checked ? 'edges' : 'color');
+  const isTurntable = () => view.value === 'turntable';
+  const path = (key, camera = view.value) => {
+    if (seams?.checked) {
+      if (key === 'reference') return config.folder+'reference_'+camera+'_color.png';
+      return config.folder+key.replace(/_\d+$/, '')+'_'+camera+'_seams.png';
+    }
+    return config.folder+key+'_'+camera+'_'+mode()+'.png';
+  };
+  const panels = [...document.querySelectorAll('img.mesh')].map((img) => {
+    const row = [...img.closest('tbody').children].indexOf(img.closest('tr'));
+    const column = [...img.closest('tr').querySelectorAll('img.mesh')].indexOf(img);
+    const canvas = document.createElement('canvas');
+    canvas.className = 'mesh';
+    canvas.hidden = true;
+    canvas.width = canvas.height = config.turntable ? config.turntable.tile_size : 640;
+    canvas.setAttribute('aria-label', img.alt+' turntable');
+    img.after(canvas);
+    img.parentElement.title = 'Click for close-ups';
+    return {img, canvas, row, column, key: img.dataset.key, link: img.parentElement};
+  });
+
+  // Exactly one movie per row, loaded eagerly regardless of scroll position.
+  // Each movie already contains its three comparison columns in one frame.
+  const activeVideos = config.turntable ? config.resolutions.map((_, row) => {
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.loop = true;
+    video.preload = 'auto';
+    video.setAttribute('aria-hidden', 'true');
+    video.tabIndex = -1;
+    video.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none';
+    video.addEventListener('loadeddata', () => paint());
+    video.addEventListener('error', () => showVideoProblem(video, row, new Error('Could not load '+video.src)));
+    document.body.appendChild(video);
+    return video;
+  }) : [];
+
+  function waitFor(media, event, ready) {
+    if (ready()) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const done = () => { cleanup(); resolve(); };
+      const failed = () => { cleanup(); reject(new Error('Could not load '+(media.currentSrc || media.src))); };
+      const cleanup = () => { media.removeEventListener(event, done); media.removeEventListener('error', failed); };
+      media.addEventListener(event, done, {once: true});
+      media.addEventListener('error', failed, {once: true});
+    });
+  }
+
+  function paint() {
+    if (!isTurntable() || !activeVideos.length) return;
+    const size = config.turntable.tile_size;
+    activeVideos.forEach((video, row) => {
+      if (video.readyState < 2 || video.seeking || video.error) return;
+      const frame = Math.min(config.turntable.frames-1, Math.floor(video.currentTime*config.turntable.fps + 1e-5));
+      const stamp = mode()+':'+frame+':'+generation;
+      if (stamp === painted[row]) return;
+      const rowPanels = panels.filter(p => p.row === row);
+      rowPanels.forEach(({img, canvas, column}) => {
+        canvas.getContext('2d').drawImage(video, column*size, 0, size, size, 0, 0, size, size);
+        img.hidden = true;
+        canvas.hidden = false;
+      });
+      painted[row] = stamp;
+    });
+  }
+
+  function showVideoProblem(video, row, problem) {
+    if (!isTurntable()) return;
+    video.pause();
+    panels.filter(panel => panel.row === row).forEach(({img, canvas}) => {
+      img.hidden = false;
+      canvas.hidden = true;
+    });
+    playButton.title = 'A video could not play. Its still preview is shown; other rows continue loading.';
+    console.error(problem);
+  }
+
+  function playVideo(video, row) {
+    if (!playing || !isTurntable() || closeup || openingCloseup) return;
+    const token = generation;
+    video.play().catch(problem => {
+      // Source changes and the pause button can interrupt a pending play call.
+      if (token !== generation || problem.name === 'AbortError' || !playing || closeup || openingCloseup) return;
+      if (problem.name === 'NotAllowedError') {
+        playing = false;
+        activeVideos.forEach(item => item.pause());
+        playButton.textContent = 'play';
+      } else showVideoProblem(video, row, problem);
+    });
+  }
+
+  function tick() {
+    paint();
+    window.requestAnimationFrame(tick);
+  }
+  window.requestAnimationFrame(tick);
+
+  function refresh() {
+    ++generation;
+    edges.disabled = error.disabled = Boolean(seams?.checked);
+    playButton.hidden = !isTurntable();
+    playButton.disabled = false;
+    playButton.title = '';
+    playButton.textContent = playing ? 'pause' : 'play';
+    activeVideos.forEach(video => video.pause());
+    painted = [];
+    panels.forEach(({img, canvas, link, key}) => {
+      img.hidden = false;
+      canvas.hidden = true;
+      img.src = link.href = path(key, isTurntable() ? 'front' : view.value);
+    });
+    if (!isTurntable()) return;
+    const requestedMode = mode();
+    activeVideos.forEach((video, row) => {
+      const source = config.folder+config.turntable.files[requestedMode][String(config.resolutions[row])];
+      if (video.getAttribute('src') !== source) {
+        video.src = source;
+        video.load();
+      }
+      // Start every row immediately. No shared load barrier, seeking, viewport
+      // checks, scroll handlers, or cross-row synchronization.
+      playVideo(video, row);
+    });
+    paint();
+  }
+  [view, edges, error, seams].filter(Boolean).forEach(control => control.addEventListener('change', refresh));
+  playButton.addEventListener('click', () => {
+    playing = !playing;
+    activeVideos.forEach((video, row) => playing ? playVideo(video, row) : video.pause());
+    painted = [];
+    paint();
+    playButton.textContent = playing ? 'pause' : 'play';
+  });
+
+  function drawCloseup() {
+    if (!closeup) return;
+    const fraction = 1/closeup.zoom;
+    const half = fraction/2;
+    closeup.x = Math.max(half, Math.min(1-half, closeup.x));
+    closeup.y = Math.max(half, Math.min(1-half, closeup.y));
+    closeup.sources.forEach((source, i) => {
+      const canvas = closeupCanvases[i];
+      const size = source.naturalWidth || source.width;
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.imageSmoothingEnabled = true;
+      context.drawImage(source, (closeup.x-half)*size, (closeup.y-half)*size, fraction*size, fraction*size,
+                        0, 0, canvas.width, canvas.height);
+    });
+  }
+  panels.forEach(panel => panel.link.addEventListener('click', async event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (closeup || openingCloseup) return;
+    openingCloseup = true;
+    const element = panel.canvas.hidden ? panel.img : panel.canvas;
+    const rectangle = element.getBoundingClientRect();
+    const rowPanels = panels.filter(p => p.row === panel.row);
+    const resume = isTurntable() && playing;
+    if (isTurntable() && activeVideos.length) {
+      activeVideos.forEach(video => video.pause());
+      painted = [];
+      paint();
+    }
+    const sources = rowPanels.map(p => p.canvas.hidden ? p.img : p.canvas);
+    try {
+      await Promise.all(sources.filter(source => source.tagName === 'IMG').map(source =>
+        waitFor(source, 'load', () => source.complete && source.naturalWidth > 0)));
+      const keyboard = event.detail === 0 && event.clientX === 0 && event.clientY === 0;
+      closeup = {x: keyboard ? .5 : (event.clientX-rectangle.left)/rectangle.width,
+                 y: keyboard ? .5 : (event.clientY-rectangle.top)/rectangle.height, sources, resume, zoom: 4};
+      dialog.showModal();
+      dialog.focus();
+      drawCloseup();
+    } catch (problem) { console.error(problem); }
+    finally {
+      openingCloseup = false;
+      if (!closeup && resume) activeVideos.forEach(playVideo);
+    }
+  }));
+  closeupCanvases.forEach(canvas => {
+    let previous = null;
+    canvas.addEventListener('pointerdown', event => {
+      previous = [event.clientX, event.clientY];
+      canvas.setPointerCapture(event.pointerId);
+    });
+    canvas.addEventListener('pointermove', event => {
+      if (!previous || !closeup) return;
+      const bounds = canvas.getBoundingClientRect();
+      closeup.x -= (event.clientX-previous[0])/(bounds.width*closeup.zoom);
+      closeup.y -= (event.clientY-previous[1])/(bounds.height*closeup.zoom);
+      previous = [event.clientX, event.clientY];
+      drawCloseup();
+    });
+    canvas.addEventListener('pointerup', () => { previous = null; });
+    canvas.addEventListener('pointercancel', () => { previous = null; });
+    canvas.addEventListener('wheel', event => {
+      if (!closeup) return;
+      event.preventDefault();
+      closeup.zoom = Math.max(1, Math.min(16, closeup.zoom*Math.exp(-event.deltaY*.002)));
+      drawCloseup();
+    }, {passive: false});
+  });
+  dialog.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { event.preventDefault(); dialog.close(); }
+  });
+  dialog.addEventListener('close', () => {
+    const resume = closeup && closeup.resume;
+    closeup = null;
+    if (resume) activeVideos.forEach(playVideo);
+  });
+  refresh();
+})();
+
+</script></html>
