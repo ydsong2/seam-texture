@@ -1,1 +1,39 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Texture experiments</title><style>html{font:18px/1.6 system-ui,sans-serif;color:#262626;background:#fff}main{max-width:42rem;margin:10vh auto;padding:0 1.5rem}h1{font-size:1.7rem}li{margin:.7rem 0}a{color:#245593}</style><main><h1>Texture experiments</h1><ul><li><a href="./experiment1/samurai/">Experiment 1 · Samurai texture fidelity</a></li><li><a href="./experiment1/silent-ash/">Experiment 1 · Bunny texture fidelity</a></li><li><a href="./experiment5/">Experiment 5 · Multiview texture optimization</a></li><li><a href="./experiment8/">Experiment 8 · Strip optimization</a></li></ul></main></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Texture experiments · Presentation</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; color: #282828; background: #ebebec; font: 14px/1.4 system-ui,sans-serif }
+    header, main { width: min(100%, 1200px); margin-inline: auto }
+    header { display: flex; justify-content: flex-end; padding: 7px 10px }
+    header a { color: #404449 }
+    #status { margin: 0; padding: 1rem }
+    .page { position: relative; margin: 0 0 8px; background: white }
+    .page canvas { display: block; width: 100%; height: 100% }
+    .textLayer, .links { position: absolute; inset: 0 }
+    .textLayer { overflow: hidden; line-height: 1; text-size-adjust: none; -webkit-text-size-adjust: none;
+      --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)) }
+    .textLayer :is(span,br) { position: absolute; white-space: pre; color: transparent; cursor: text;
+      transform-origin: 0 0; font-size: calc(var(--text-scale-factor) * var(--font-height,0px));
+      transform: rotate(var(--rotate,0deg)) scaleX(var(--scale-x,1)) scale(calc(1 / var(--min-font-size))) }
+    .textLayer .markedContent { display: contents }
+    .textLayer ::selection { background: rgb(37 112 200 / 28%) }
+    .links { pointer-events: none }
+    .links a { position: absolute; pointer-events: auto }
+    .links a:focus-visible { outline: 2px solid #075fbc; outline-offset: 2px }
+    @media print { header, #status { display: none } .page { break-after: page; margin: 0 } }
+  </style>
+</head>
+<body>
+  <header><a href="/presentation/261209-presentation.pdf">Open original PDF</a></header>
+  <main aria-label="Texture experiments presentation">
+    <p id="status" role="status">Loading presentation…</p>
+    <noscript><p><a href="/presentation/261209-presentation.pdf">Read the presentation PDF</a></p></noscript>
+  </main>
+  <script type="module" src="/presentation/viewer.mjs"></script>
+</body>
+</html>
