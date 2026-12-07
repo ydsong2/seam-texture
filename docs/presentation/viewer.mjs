@@ -1,6 +1,6 @@
 const reader = document.querySelector("main");
 const status = document.querySelector("#status");
-const original = document.querySelector("header a").href;
+const original = new URL("./261209-presentation.pdf", import.meta.url).href;
 const linkNames = new Map([
   ["/experiment1/samurai/", "Samurai texture fidelity"],
   ["/experiment1/silent-ash/", "Bunny texture fidelity"],
@@ -70,7 +70,6 @@ try {
     if (number === 1) status.hidden = true;
   }
 } catch (error) {
-  status.textContent = "The presentation couldn’t be displayed. Open the original PDF above.";
-  status.hidden = false;
   console.error(error);
+  window.location.replace(original);
 }

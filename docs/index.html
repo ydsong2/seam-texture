@@ -8,9 +8,7 @@
   <style>
     * { box-sizing: border-box }
     body { margin: 0; color: #282828; background: #ebebec; font: 14px/1.4 system-ui,sans-serif }
-    header, main { width: min(100%, 1200px); margin-inline: auto }
-    header { display: flex; justify-content: flex-end; padding: 7px 10px }
-    header a { color: #404449 }
+    main { width: min(100%, 1200px); margin-inline: auto }
     #status { margin: 0; padding: 1rem }
     .page { position: relative; margin: 0 0 8px; background: white }
     .page canvas { display: block; width: 100%; height: 100% }
@@ -25,11 +23,10 @@
     .links { pointer-events: none }
     .links a { position: absolute; pointer-events: auto }
     .links a:focus-visible { outline: 2px solid #075fbc; outline-offset: 2px }
-    @media print { header, #status { display: none } .page { break-after: page; margin: 0 } }
+    @media print { #status { display: none } .page { break-after: page; margin: 0 } }
   </style>
 </head>
 <body>
-  <header><a href="/presentation/261209-presentation.pdf">Open original PDF</a></header>
   <main aria-label="Texture experiments presentation">
     <p id="status" role="status">Loading presentation…</p>
     <noscript><p><a href="/presentation/261209-presentation.pdf">Read the presentation PDF</a></p></noscript>
