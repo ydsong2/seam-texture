@@ -26,6 +26,11 @@
       "source": "/experiment8_1/index.html",
       "destination": "/experiment8.1",
       "permanent": true
+    },
+    {
+      "source": "/experiment8_1/",
+      "destination": "/experiment8.1",
+      "permanent": true
     }
   ]
 }
