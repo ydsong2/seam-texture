@@ -14,6 +14,10 @@
     {
       "source": "/experiment8.1_:method([1-4])",
       "destination": "/experiment8.1/index.html"
+    },
+    {
+      "source": "/experiment5.1",
+      "destination": "/experiment5.1/index.html"
     }
   ],
   "redirects": [
@@ -30,6 +34,21 @@
     {
       "source": "/experiment8_1/",
       "destination": "/experiment8.1",
+      "permanent": true
+    },
+    {
+      "source": "/experiment5_1",
+      "destination": "/experiment5.1",
+      "permanent": true
+    },
+    {
+      "source": "/experiment5_1/",
+      "destination": "/experiment5.1",
+      "permanent": true
+    },
+    {
+      "source": "/experiment5_1/index.html",
+      "destination": "/experiment5.1",
       "permanent": true
     }
   ]
