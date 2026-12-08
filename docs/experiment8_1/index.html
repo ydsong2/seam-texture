@@ -117,7 +117,21 @@
       });
     });
   }
-  method.addEventListener("change", update);
+  function showMethodFromURL() {
+    const match = location.pathname.match(/^\/experiment8\.1_([1-4])\/?$/);
+    method.selectedIndex = match ? Number(match[1]) - 1 : 0;
+    update();
+  }
+
+  method.addEventListener("change", () => {
+    if (location.protocol === "https:" || location.protocol === "http:") {
+      const url = new URL(location.href);
+      url.pathname = "/experiment8.1_" + (method.selectedIndex + 1);
+      history.pushState(null, "", url);
+    }
+    update();
+  });
+  window.addEventListener("popstate", showMethodFromURL);
   step.addEventListener("input", update);
   heat?.addEventListener("change", update);
   grid.addEventListener("change", update);
@@ -131,7 +145,7 @@
       step.dispatchEvent(new Event("input", {bubbles: true}));
     }
   }, {capture: true});
-  update();
+  showMethodFromURL();
 </script>
 </body>
 </html>
