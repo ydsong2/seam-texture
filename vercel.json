@@ -8,8 +8,24 @@
   },
   "rewrites": [
     {
+      "source": "/experiment8.1",
+      "destination": "/experiment8.1/index.html"
+    },
+    {
       "source": "/experiment8.1_:method([1-4])",
-      "destination": "/experiment8_1/index.html"
+      "destination": "/experiment8.1/index.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/experiment8_1",
+      "destination": "/experiment8.1",
+      "permanent": true
+    },
+    {
+      "source": "/experiment8_1/index.html",
+      "destination": "/experiment8.1",
+      "permanent": true
     }
   ]
 }
