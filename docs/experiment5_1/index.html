@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Samurai · LoRA+ rank comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:14px;font:14px system-ui,sans-serif;background:#fff;color:#171717}
+.toolbar{display:flex;align-items:center;gap:14px;white-space:nowrap;overflow-x:auto;min-height:34px;margin-bottom:10px}
+select,button{font:inherit}a{color:#1855a0}.toggle{display:inline-flex;align-items:center;gap:5px}
+#position{width:112px;accent-color:#555}#playback{min-width:3.8em}[hidden]{display:none!important}
+#comparison{display:block;width:100%;container-type:inline-size;--column-gap:16px;--mesh-gap:26px;--cell-pad:7px}
+#comparison thead,#comparison tbody{display:block}
+#comparison tbody+tbody{margin-top:var(--mesh-gap)}
+#comparison tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) var(--column-gap) repeat(3,minmax(0,1fr))}
+#comparison tr>:nth-child(3){grid-column:4}
+#comparison th,#comparison td{position:relative;min-width:0;padding:var(--cell-pad);text-align:center}
+/* Draw shared outlines inside each group without changing the width of any preview. */
+#comparison th::before,#comparison td::before{content:"";position:absolute;inset:0;pointer-events:none;border:solid #d8d8d8;border-width:0 1px 1px 0}
+#comparison tr>:first-child::before,#comparison tr>:nth-child(3)::before{border-left-width:1px}
+#comparison thead th::before,#comparison tbody+tbody tr:first-child td::before{border-top-width:1px}
+th{display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}th select{max-width:100%;font-weight:600}
+.mesh{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#e9e9e9}
+@supports (width:1cqi){.mesh{height:calc((100cqi - var(--column-gap)) / 5 - var(--cell-pad) - var(--cell-pad))}}
+.preview{display:block;cursor:zoom-in}.metric{display:block;margin-top:7px;font-size:17px;white-space:nowrap}
+.metric-number{white-space:nowrap}.digit-space{display:inline-block;font-size:60%;width:.25em}
+.row-name{display:block;margin-top:7px;font-weight:600}
+.row-time{display:block;margin-top:2px;font-size:12px;font-weight:400;color:#333}
+dialog{border:0;padding:18px;background:white;width:96vw;max-width:none;max-height:95vh}
+dialog::backdrop{background:rgb(0 0 0/.45)}.closeup-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.viewport{aspect-ratio:1;overflow:hidden;touch-action:none;cursor:grab;background:#e9e9e9}
+.viewport img,.viewport canvas{width:100%;height:100%;object-fit:contain;display:block;transform-origin:50% 50%;user-select:none;pointer-events:none}
+@media(max-width:900px){body{margin:6px}#comparison{--column-gap:12px;--mesh-gap:22px;--cell-pad:4px}.metric{white-space:normal}dialog{padding:8px}}
+</style></head><body>
+<nav class="toolbar" aria-label="Comparison controls">
+<select id="view" aria-label="View"><option selected>front</option><option>back</option><option>left</option><option>right</option><option>top</option><option>down</option><option>diagonal</option><option value="opposite_diagonal">opposite diagonal</option><option value="turntable">turntable</option></select>
+<button id="playback" type="button" hidden>pause</button><input id="position" type="range" aria-label="Turntable position" min="0" max="239" step="1" value="0" hidden>
+<label class="toggle"><input id="error" type="checkbox">show error heat map</label>
+<label class="toggle"><input id="steps100" type="checkbox">100-step results</label>
+</nav>
+<table id="comparison" role="table"><thead><tr><th scope="col">artist reference</th><th scope="col">Trellis generated (0 steps)</th>
+<th scope="col"><select id="fit-a" aria-label="First training-view selection"></select></th>
+<th scope="col"><select id="fit-b" aria-label="Second training-view selection"></select></th>
+<th scope="col"><select id="fit-c" aria-label="Third training-view selection"></select></th>
+</tr></thead></table>
+<dialog id="closeup" aria-label="Matching close-ups. Scroll to zoom, drag to pan, Escape to close."><div class="closeup-grid"></div></dialog>
+<script id="report-data" type="application/json">{"methods":{"rank4":"LoRA+ rank 4","rank8_alpha8":"LoRA+ rank 8"},"target_sources":["artist"],"fixed_steps":100,"assets":{"samurai_seed42_voxel1024":{"label":"Samurai","references":{"front":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/cameras/samurai_seed42_voxel1024/front.png","back":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/cameras/samurai_seed42_voxel1024/back.png","left":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/cameras/samurai_seed42_voxel1024/left.png","right":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/cameras/samurai_seed42_voxel1024/right.png","top":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/cameras/samurai_seed42_voxel1024/top.png","down":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/cameras/samurai_seed42_voxel1024/down.png","diagonal":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/cameras/samurai_seed42_voxel1024/diagonal.png","opposite_diagonal":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/cameras/samurai_seed42_voxel1024/opposite_diagonal.png"},"turntable_reference":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/turntables/samurai_seed42_voxel1024/artist_reference.mp4","baseline":{"metrics":{"front":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front25/base/samurai_seed42_voxel1024/front.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front25/base/samurai_seed42_voxel1024/front_error.png","mse":0.02650046531060081},"back":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front25/base/samurai_seed42_voxel1024/back.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front25/base/samurai_seed42_voxel1024/back_error.png","mse":0.025278979944343766},"left":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front25/base/samurai_seed42_voxel1024/left.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front25/base/samurai_seed42_voxel1024/left_error.png","mse":0.0244159716171139},"right":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front25/base/samurai_seed42_voxel1024/right.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front25/base/samurai_seed42_voxel1024/right_error.png","mse":0.023877672382244256},"top":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front25/base/samurai_seed42_voxel1024/top.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front25/base/samurai_seed42_voxel1024/top_error.png","mse":0.029405937734111372},"down":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front25/base/samurai_seed42_voxel1024/down.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front25/base/samurai_seed42_voxel1024/down_error.png","mse":0.027934680539932102},"diagonal":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front25/base/samurai_seed42_voxel1024/diagonal.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front25/base/samurai_seed42_voxel1024/diagonal_error.png","mse":0.0259308465615801},"opposite_diagonal":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front25/base/samurai_seed42_voxel1024/opposite_diagonal.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front25/base/samurai_seed42_voxel1024/opposite_diagonal_error.png","mse":0.024799378284763418}},"turntable":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front25/turntables/samurai_seed42_voxel1024/base/initial_color.mp4","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front25/turntables/samurai_seed42_voxel1024/base/initial_error.mp4","mse":0.02528365232919796}},"fits":{"100":{"rank4":{"artist_1":{"metrics":{"front":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_1/front.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_1/front_error.png","mse":0.006174161571953857},"back":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_1/back.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_1/back_error.png","mse":0.009821388414128964},"left":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_1/left.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_1/left_error.png","mse":0.008792333390012796},"right":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_1/right.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_1/right_error.png","mse":0.008229307082311304},"top":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_1/top.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_1/top_error.png","mse":0.00665055082593216},"down":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_1/down.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_1/down_error.png","mse":0.012264390250538095},"diagonal":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_1/diagonal.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_1/diagonal_error.png","mse":0.006290348869901052},"opposite_diagonal":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_1/opposite_diagonal.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_1/opposite_diagonal_error.png","mse":0.010010765923008551}},"turntable":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/turntables/lora/samurai_seed42_voxel1024/loraplus/artist_1_color.mp4","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/turntables/lora/samurai_seed42_voxel1024/loraplus/artist_1_error.mp4","mse":0.00798262475482827},"seconds":7146.0217337910435},"artist_2":{"metrics":{"front":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_2/front.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_2/front_error.png","mse":0.005821750797864795},"back":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_2/back.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_2/back_error.png","mse":0.006385645194256136},"left":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_2/left.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_2/left_error.png","mse":0.006874929759592858},"right":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_2/right.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_2/right_error.png","mse":0.0066040659323865995},"top":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_2/top.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_2/top_error.png","mse":0.005219667568675844},"down":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_2/down.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_2/down_error.png","mse":0.011804897920574396},"diagonal":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_2/diagonal.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_2/diagonal_error.png","mse":0.0057316513303581566},"opposite_diagonal":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_2/opposite_diagonal.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_2/opposite_diagonal_error.png","mse":0.007160905851534258}},"turntable":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/turntables/lora/samurai_seed42_voxel1024/loraplus/artist_2_color.mp4","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/turntables/lora/samurai_seed42_voxel1024/loraplus/artist_2_error.mp4","mse":0.006224273298246087},"seconds":6677.284068042063},"artist_6":{"metrics":{"front":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_6/front.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_6/front_error.png","mse":0.006163703685731058},"back":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_6/back.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_6/back_error.png","mse":0.006952636093767403},"left":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_6/left.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_6/left_error.png","mse":0.006855581835922186},"right":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_6/right.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_6/right_error.png","mse":0.006533741039472473},"top":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_6/top.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_6/top_error.png","mse":0.005129908097779793},"down":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_6/down.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_6/down_error.png","mse":0.009249816376053153},"diagonal":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_6/diagonal.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_6/diagonal_error.png","mse":0.00591098763747141},"opposite_diagonal":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_6/opposite_diagonal.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/runs/samurai_seed42_voxel1024/loraplus/artist_6/opposite_diagonal_error.png","mse":0.007418569424586189}},"turntable":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/turntables/lora/samurai_seed42_voxel1024/loraplus/artist_6_color.mp4","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/d46372e3e41d21789d7cf4bdaac24e7ec1d2d523/media/experiment5/front100/turntables/lora/samurai_seed42_voxel1024/loraplus/artist_6_error.mp4","mse":0.006413913298276197},"seconds":6687.882717583037}},"rank8_alpha8":{"artist_1":{"metrics":{"front":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_1/front.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_1/front_error.png","mse":0.0048446323392865405},"back":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_1/back.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_1/back_error.png","mse":0.011694355203937799},"left":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_1/left.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_1/left_error.png","mse":0.008688493360810252},"right":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_1/right.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_1/right_error.png","mse":0.008273832561394133},"top":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_1/top.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_1/top_error.png","mse":0.007342373398078265},"down":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_1/down.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_1/down_error.png","mse":0.01309810819471685},"diagonal":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_1/diagonal.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_1/diagonal_error.png","mse":0.0054436716461349005},"opposite_diagonal":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_1/opposite_diagonal.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_1/opposite_diagonal_error.png","mse":0.011360452261254485}},"turntable":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/turntables/artist_1/samurai_seed42_voxel1024/loraplus/artist_1_color.mp4","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/turntables/artist_1/samurai_seed42_voxel1024/loraplus/artist_1_error.mp4","mse":0.008316724035477558},"seconds":7222.29135908297},"artist_2":{"metrics":{"front":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_2/front.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_2/front_error.png","mse":0.005411367331856843},"back":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_2/back.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_2/back_error.png","mse":0.005919677291323925},"left":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_2/left.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_2/left_error.png","mse":0.006602911704492521},"right":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_2/right.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_2/right_error.png","mse":0.006267413146108615},"top":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_2/top.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_2/top_error.png","mse":0.0048270385809575395},"down":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_2/down.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_2/down_error.png","mse":0.011053703996788984},"diagonal":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_2/diagonal.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_2/diagonal_error.png","mse":0.005357271565849625},"opposite_diagonal":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_2/opposite_diagonal.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_2/opposite_diagonal_error.png","mse":0.0067295688546170004}},"turntable":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/turntables/samurai_seed42_voxel1024/loraplus/artist_2_color.mp4","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/turntables/samurai_seed42_voxel1024/loraplus/artist_2_error.mp4","mse":0.005869100409251042},"seconds":7223.570294999983},"artist_6":{"metrics":{"front":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_6/front.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_6/front_error.png","mse":0.0067979740492857595},"back":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_6/back.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_6/back_error.png","mse":0.007050661461413208},"left":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_6/left.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_6/left_error.png","mse":0.00713777961889176},"right":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_6/right.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_6/right_error.png","mse":0.0067401161586287525},"top":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_6/top.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_6/top_error.png","mse":0.0053884292990232585},"down":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_6/down.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_6/down_error.png","mse":0.009144516397036213},"diagonal":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_6/diagonal.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_6/diagonal_error.png","mse":0.006397114590386657},"opposite_diagonal":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_6/opposite_diagonal.png","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/runs/artist_6/opposite_diagonal_error.png","mse":0.007454589907832231}},"turntable":{"color":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/turntables/artist_6/samurai_seed42_voxel1024/loraplus/artist_6_color.mp4","error":"https://raw.githubusercontent.com/ydsong2/seam-texture/de297a2a531a75943881d135c7b0f00d4bada7da/media/experiment5_1/front100_rank8_alpha8/turntables/artist_6/samurai_seed42_voxel1024/loraplus/artist_6_error.mp4","mse":0.00671726397926925},"seconds":7309.273813416017}}}},"row_seconds":{"100":{"rank4":6738.091860258219,"rank8_alpha8":7251.711822499657}}}}}</script>
+<script>
+'use strict';
+const data=JSON.parse(document.querySelector('#report-data').textContent);
+const table=document.querySelector('#comparison');
+const view=document.querySelector('#view');
+const error=document.querySelector('#error');
+const steps100=document.querySelector('#steps100');
+if(data.fixed_steps)steps100.closest('label').remove();
+function selectedSteps(){return data.fixed_steps?String(data.fixed_steps):steps100.checked?'100':'25';}
+const columns=Array.from(document.querySelectorAll('thead select'));
+const dialog=document.querySelector('#closeup');
+const grid=dialog.querySelector('.closeup-grid');
+const playback=document.querySelector('#playback');
+const position=document.querySelector('#position');
+const fps=24;
+let paused=false,scrubbing=false;
+view.querySelector('[value="turntable"]').disabled=!Object.values(data.assets).some(a=>a.turntable_reference);
+const counts=[1,2,6];
+for(const [index,select] of columns.entries()){
+ for(const source of (data.target_sources??['artist','generated'])){
+  if(source==='generated'){
+   const divider=new Option('────────','');
+   divider.disabled=true;
+   select.add(divider);
+  }
+  for(const n of counts){
+   const label=n+' view - '+(source==='generated'?'Gemini':source);
+   select.add(new Option(label,source+'_'+n));
+  }
+ }
+ select.value='artist_'+counts[index];
+}
+const fitRows=[];
+for(const asset of Object.keys(data.assets)){
+ const section=table.createTBody();
+ section.setAttribute('aria-label',data.assets[asset].label);
+ for(const method of Object.keys(data.methods)){
+  const row=section.insertRow();
+  row.dataset.asset=asset;
+  row.dataset.method=method;
+  row.setAttribute('aria-label',data.assets[asset].label+' · '+data.methods[method]);
+  for(let i=0;i<5;i++)row.insertCell().className='result';
+  fitRows.push(row);
+ }
+}
+function groupedMSE(value){
+ const [whole,fraction]=value.toFixed(8).split('.');
+ const parts=(whole.replace(/\B(?=(\d{3})+$)/g,' ')+'.'+fraction.replace(/(\d{3})(?=\d)/g,'$1 ')).split(' ');
+ const number=document.createElement('span');
+ number.className='metric-number';
+ for(const part of parts){
+  if(number.firstChild){
+   const gap=document.createElement('span');
+   gap.className='digit-space';
+   gap.textContent='\u202f';
+   number.append(gap);
+  }
+  number.append(part);
+ }
+ return number;
+}
+function seek(video,seconds){
+ if(video.readyState>=1)video.currentTime=seconds;
+ else video.dataset.pendingTime=String(seconds);
+}
+function disposeMovie(video){
+ video.pause();video.removeAttribute('src');video.load();
+}
+function makeMovie(path,label,seconds){
+ const video=document.createElement('video');
+ video.width=video.height=1800;
+ video.setAttribute('aria-label',label);
+ video.muted=video.defaultMuted=video.loop=video.playsInline=true;
+ video.preload='auto';video.autoplay=!paused;
+ video.defaultPlaybackRate=video.playbackRate=.8;
+ video.addEventListener('loadedmetadata',()=>{
+  if(video.dataset.pendingTime!==undefined){video.currentTime=Number(video.dataset.pendingTime);delete video.dataset.pendingTime;}
+ },{once:true});
+ video.src=path;
+ if(seconds>0)seek(video,seconds);
+ return video;
+}
+function updateCell(row,index){
+ const asset=data.assets[row.dataset.asset];
+ const method=row.dataset.method;
+ const isReference=index===0;
+ const selection=isReference?null:index===1?'base':columns[index-2].value;
+ const canonical=selection==='generated_1'?'artist_1':selection;
+ const steps=selectedSteps();
+ const fit=canonical==='base'?asset.baseline:asset.fits[steps][method][canonical];
+ const isMovie=view.value==='turntable';
+ const score=isMovie?fit?.turntable:fit?.metrics[view.value];
+ const reference=isMovie?asset.turntable_reference:asset.references[view.value];
+ const path=isReference?reference:score?.[error.checked?'error':'color'];
+ const cell=row.querySelectorAll('.result')[index];
+ const identity=(selection||'artist')+'|'+(path||'')+(index>=2?'|'+steps:'');
+ if(cell.dataset.identity===identity)return;
+ cell.dataset.identity=identity;
+ const oldMovie=cell.querySelector('video');
+ const seconds=oldMovie?Number(oldMovie.dataset.pendingTime??oldMovie.currentTime):0;
+ cell.replaceChildren();
+ if(oldMovie)disposeMovie(oldMovie);
+ if(path){
+  const label=row.getAttribute('aria-label')+' · '+(isReference?'artist reference':selection.replace('_',' '))+' · '+view.value;
+  const link=document.createElement('a');
+  link.className='preview';
+  link.href=path;
+  let media;
+  if(isMovie){
+   media=makeMovie(path,label,seconds);
+   if(isReference)media.addEventListener('timeupdate',()=>{
+    if(!scrubbing&&media===table.querySelector('video'))position.value=Math.min(239,Math.floor(media.currentTime*fps));
+   });
+  }else{
+   media=new Image();media.width=media.height=1024;media.alt=label;media.src=path;
+  }
+  media.className='mesh';link.append(media);
+  link.addEventListener('click',event=>{event.preventDefault();openCloseup(row,media);});
+  cell.append(link);
+  if(isMovie&&!paused)media.play().catch(()=>{});
+ }
+ if(isReference){
+  const name=document.createElement('span');
+  name.className='row-name';name.textContent=data.methods[method];
+  cell.append(name);
+  const timing=document.createElement('small');timing.className='row-time';cell.append(timing);
+ }else if(score){
+  const metric=document.createElement('span');
+  metric.className='metric';
+  metric.append('RGB MSE: ',groupedMSE(score.mse));
+  cell.append(metric);
+ }
+}
+function render(){
+ playback.hidden=position.hidden=view.value!=='turntable';
+ const steps=selectedSteps();
+ for(const row of fitRows){
+  for(let i=0;i<5;i++)updateCell(row,i);
+  const seconds=data.assets[row.dataset.asset].row_seconds[steps][row.dataset.method];
+  const timing=row.querySelector('.row-time');
+  if(Number.isFinite(seconds)){
+   const n=Math.round(seconds);
+   timing.textContent='('+steps+' steps, '+Math.floor(n/60)+' min '+(n%60)+' sec)';
+   timing.setAttribute('aria-label',steps+' steps, mean total fit time: '+Math.floor(n/60)+' minutes '+(n%60)+' seconds');
+  }else{
+   timing.textContent='('+steps+' steps)';timing.removeAttribute('aria-label');
+  }
+ }
+}
+playback.addEventListener('click',()=>{
+ paused=!paused;playback.textContent=paused?'play':'pause';
+ for(const video of table.querySelectorAll('video')){
+  if(paused)video.pause();else video.play().catch(()=>{});
+ }
+});
+position.addEventListener('pointerdown',()=>{scrubbing=true;});
+for(const event of ['pointerup','pointercancel'])window.addEventListener(event,()=>{scrubbing=false;});
+position.addEventListener('input',()=>{
+ for(const video of table.querySelectorAll('video'))seek(video,Number(position.value)/fps);
+});
+let zoom=1,dx=0,dy=0,drag=null;
+function transform(){
+ for(const image of grid.querySelectorAll('img,canvas'))image.style.transform='translate('+dx+'px,'+dy+'px) scale('+zoom+')';
+}
+const pendingSnapshots=new Set();
+function showFrame(box,source,frame){
+ const canvas=document.createElement('canvas');box.append(canvas);
+ function paint(video){
+  canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+  canvas.getContext('2d').drawImage(video,0,0);
+ }
+ if(source.readyState>=2&&!source.seeking&&Math.floor(source.currentTime*fps)===frame){paint(source);return;}
+ const copy=document.createElement('video');copy.muted=true;copy.preload='auto';
+ pendingSnapshots.add(copy);
+ function finish(){
+  if(!pendingSnapshots.delete(copy))return;
+  paint(copy);disposeMovie(copy);
+ }
+ if(frame===0)copy.addEventListener('loadeddata',finish,{once:true});
+ else{
+  copy.addEventListener('loadedmetadata',()=>{copy.currentTime=(frame+.5)/fps;},{once:true});
+  copy.addEventListener('seeked',finish,{once:true});
+ }
+ copy.src=source.src;
+}
+dialog.addEventListener('close',()=>{
+ for(const copy of pendingSnapshots)disposeMovie(copy);
+ pendingSnapshots.clear();
+});
+function openCloseup(row,clicked){
+ grid.replaceChildren();zoom=1;dx=dy=0;drag=null;
+ const frame=Math.min(239,Math.floor((clicked.currentTime||0)*fps));
+ for(const cell of row.querySelectorAll('.result')){
+  const box=document.createElement('div');box.className='viewport';
+  const source=cell.querySelector('.mesh');
+  if(source?.tagName==='IMG'){const image=new Image();image.src=source.src;image.alt=source.alt;image.draggable=false;box.append(image);}
+  else if(source)showFrame(box,source,frame);
+  grid.append(box);
+ }
+ dialog.showModal();transform();
+}
+grid.addEventListener('wheel',event=>{
+ event.preventDefault();zoom=Math.max(1,Math.min(12,zoom*Math.exp(-event.deltaY*.002)));
+ if(zoom===1)dx=dy=0;transform();
+},{passive:false});
+grid.addEventListener('pointerdown',event=>{drag={x:event.clientX,y:event.clientY,dx,dy};grid.setPointerCapture(event.pointerId);});
+grid.addEventListener('pointermove',event=>{if(drag){dx=drag.dx+event.clientX-drag.x;dy=drag.dy+event.clientY-drag.y;transform();}});
+grid.addEventListener('pointerup',()=>{drag=null;});grid.addEventListener('pointercancel',()=>{drag=null;});
+view.addEventListener('change',()=>{position.value=0;paused=false;playback.textContent='pause';render();});
+for(const control of [error,...columns])control.addEventListener('change',render);
+if(!data.fixed_steps)steps100.addEventListener('change',render);
+render();
+</script></body></html>
