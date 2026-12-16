@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en" id="results">
+<head>
+<base href="/experiment11/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Samurai · Experiment 11 · Affine and strips</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #151515; background: white; font: 16px/1.35 system-ui,sans-serif; }
+  main { max-width: 2200px; margin: 0 auto 20px; padding: 0 20px; }
+  .toolbar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; flex-wrap: wrap;
+             gap: 8px 16px; padding: 20px 0 10px; min-height: 68px; background: white; }
+  .toolbar label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  select, input { font: inherit; }
+  select { max-width: 100%; }
+  input[type="range"] { width: min(285px, 43vw); cursor: pointer; }
+  output { min-width: 9ch; font-variant-numeric: tabular-nums; }
+  a { color: #175a91; text-underline-offset: 2px; }
+  .table-scroll { overflow-x: auto; }
+  .table-frame { container-type: inline-size; min-width: 680px; }
+  table {
+    --gap: 16px; --pad: 7px; --size: 150px;
+    --render-width: calc((100cqi - var(--size) - var(--gap)) / 3);
+    width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0;
+  }
+  col:first-child { width: var(--size); }
+  col:nth-child(2) { width: calc(var(--render-width) + var(--gap)); }
+  col:nth-child(n+3) { width: var(--render-width); }
+  th, td { position: relative; padding: var(--pad); text-align: center; vertical-align: top; }
+  th { font-weight: 600; background: #eef0f2; }
+  thead th { vertical-align: middle; }
+  td::before, th::before { content: ""; position: absolute; inset: 0; pointer-events: none; border: solid #d8dce0; border-width: 0 1px 1px 0; }
+  thead th::before { border-top-width: 1px; }
+  tr > :is(:first-child, :nth-child(3))::before { border-left-width: 1px; }
+  tr > :nth-child(2) { padding-right: calc(var(--pad) + var(--gap)); }
+  tr > :nth-child(2)::before { right: var(--gap); }
+  thead th:nth-child(2) { background: linear-gradient(to left, white var(--gap), #eef0f2 var(--gap)); }
+  .duration { margin-top: 5px; color: #494949; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .atlas-links { margin-top: 6px; display: grid; gap: 5px; justify-items: center; }
+  .atlas-links a { overflow-wrap: anywhere; }
+  .resolution span { white-space: nowrap; }
+  .toolbar label:has(input[type="checkbox"]), input[type="checkbox"] { cursor: pointer; }
+  input[type="checkbox"] { margin: 0; }
+  .preview { display: block; position: relative; }
+  img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+  .metrics { margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .metrics > div + div { margin-top: 5px; }
+  .metrics b { font-weight: 800; white-space: nowrap; }
+  .reduction { font-size: .9em; }
+  #islands { display: block; width: 100%; height: auto; margin-top: 16px; border: 1px solid #d8dce0; background: #f5f7f8; pointer-events: none; }
+  #error { color: #942e17; }
+  @media (max-width: 800px) {
+    main { margin: 0 auto 12px; padding: 0 8px; }
+    .toolbar { padding: 12px 0 10px; min-height: 60px; }
+    table { --gap: 12px; --pad: 4px; --size: 90px; }
+    th, .metrics, .atlas-links { font-size: 14px; }
+    #islands { margin-top: 12px; }
+  }
+  @media (max-width: 700px) {
+    .table-frame { min-width: 0; position: relative; padding-top: 30px; }
+    table { --pad: 3px; --gap: 8px; }
+    table, thead, tbody { display: block; }
+    colgroup, th[scope="col"]:first-child { display: none; }
+    tr > :nth-child(2)::before { border-left-width: 1px; }
+    tr { display: grid; grid-template-columns: calc(var(--render-width) + var(--gap)) repeat(2,var(--render-width));
+         --render-width: calc((100% - var(--gap)) / 3); }
+    th, .metrics, .atlas-links { font-size: clamp(12px, 3vw, 14px); text-wrap: balance; }
+    thead th { display: grid; align-items: center; }
+    th[scope="row"] { position: absolute; top: 0; left: 0; font-size: 14px; background: white; }
+    th[scope="row"]::before { border: 0; }
+    .duration { display: inline; }
+    .duration::before { content: " · "; }
+    .metrics > div > b, .reduction b, .allocation { display: block; white-space: nowrap; }
+  }
+</style>
+<script defer src="comparison-data.js"></script>
+<script defer src="overlay-layout.js"></script>
+<script defer src="comparison.js"></script>
+</head>
+<body><main>
+  <div class="toolbar">
+    <select id="method" aria-label="Optimization method and image loss" autocomplete="off">
+      <option value="affine_rgb_soft1">1. affine, RGB MSE</option>
+      <option value="affine_lpips_soft1">2. affine, LPIPS</option>
+      <option value="affine_rgb01_soft1">3. affine, RGB MSE + 0.1 LPIPS</option>
+      <option value="A_rgb_soft1">4. strips, RGB MSE</option>
+      <option value="A_lpips_soft1">5. strips, LPIPS</option>
+      <option value="A_rgb01_soft1">6. strips, RGB MSE + 0.1 LPIPS</option>
+    </select>
+    <label>Step <output id="step-label" for="step">100 / 100</output><input id="step" type="range" min="0" max="100" step="1" value="100" autocomplete="off" aria-label="Optimization step" aria-keyshortcuts="ArrowLeft ArrowRight"></label>
+    <label><input type="checkbox" id="visualization" autocomplete="off"> show visualization</label>
+    <label><input type="checkbox" id="blender" autocomplete="off" aria-controls="repacked"> blender repacker</label>
+  </div>
+  <div id="error" role="alert" hidden></div>
+  <div class="table-scroll"><div class="table-frame">
+    <table aria-label="Samurai texture comparison">
+      <colgroup><col><col><col><col></colgroup>
+      <thead><tr>
+        <th scope="col">Texture map size</th>
+        <th scope="col">Artist reference ground truth (native resolution)</th>
+        <th scope="col">Ground truth baked to artist's atlas</th>
+        <th scope="col">repacked (step 100)</th>
+      </tr></thead>
+      <tbody><tr>
+        <th scope="row"><span class="resolution"><span>512x512</span> + <span>256x256</span></span><div class="duration"></div></th>
+        <td>
+          <a class="preview" href="https://raw.githubusercontent.com/ydsong2/seam-texture/d099276734fd6122490d4af6bccfc045ae6ffd74/media/experiment11/shared/artist.png" target="_blank" rel="noopener"><img src="https://raw.githubusercontent.com/ydsong2/seam-texture/d099276734fd6122490d4af6bccfc045ae6ffd74/media/experiment11/shared/artist.png" alt="Samurai, original artist texture" width="2048" height="2048"></a>
+          <div class="atlas-links">
+            <a href="https://raw.githubusercontent.com/ydsong2/seam-texture/d099276734fd6122490d4af6bccfc045ae6ffd74/media/experiment11/shared/artist_undilated_4096.png" target="_blank" rel="noopener" aria-label="texture atlas 1 (512x512), open undilated 4096 by 4096 original">texture atlas 1 (512x512)</a>
+            <a href="https://raw.githubusercontent.com/ydsong2/seam-texture/d099276734fd6122490d4af6bccfc045ae6ffd74/media/experiment11/shared/artist_undilated_2048.png" target="_blank" rel="noopener" aria-label="texture atlas 2 (256x256), open undilated 2048 by 2048 original">texture atlas 2 (256x256)</a>
+          </div>
+        </td>
+        <td id="baked"><a class="preview" target="_blank" rel="noopener"><img width="2048" height="2048" alt="Samurai at the selected optimization step"></a><div class="metrics"></div></td>
+        <td id="repacked">
+          <a class="preview" target="_blank" rel="noopener"><img width="2048" height="2048" alt="Samurai with the step 100 texture repacked by PackingSolver"></a>
+          <div class="metrics"></div>
+          <div class="atlas-links"><a id="packed-atlas" target="_blank" rel="noopener">texture atlas (572x572)</a></div>
+        </td>
+      </tr></tbody>
+    </table>
+  </div></div>
+  <canvas id="islands" role="img" aria-label="All 142 UV islands at the selected step"></canvas>
+</main></body>
+</html>
